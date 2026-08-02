@@ -42,7 +42,7 @@ def load_and_chunk_pdf(file_path):
 def embed_chunks(chunks):
     """Embed all chunks using bge-small-en model."""
     print("Loading embedding model...")
-    model = SentenceTransformer('bge-small-en')
+    model = SentenceTransformer('all-MiniLM-L6-v2')
     
     # Extract just the text from chunks
     texts = [chunk["text"] for chunk in chunks]
@@ -77,7 +77,7 @@ def query_index(query_text, index, chunks):
     print(f"Querying: {query_text}")
     
     # Load model and embed query
-    model = SentenceTransformer('bge-small-en')
+    model = SentenceTransformer('all-MiniLM-L6-v2')
     query_embedding = model.encode(query_text)
     
     # Search FAISS for top-5 most similar vectors
@@ -102,7 +102,7 @@ def query_index(query_text, index, chunks):
 
 def main():
     """Main execution: load PDF, embed, index, and query."""
-    pdf_path = "data/sample.pdf"  # Updated filename
+    pdf_path = "data/sample-contract.pdf"  # Updated filename
     
     # Check if PDF exists
     if not os.path.exists(pdf_path):
@@ -145,14 +145,30 @@ def main():
         results = query_index(user_query, index, chunks)
         
         # Display results
-        print(f"\nTop {len(results)} results:")
+        print(f"\n{'='*80}")
+        print(f"Found {len(results)} relevant sections:")
+        print(f"{'='*80}\n")
+        
         for result in results:
             chunk = result["chunk"]
-            print(f"\n{result['rank']}. [Page {chunk['page_number']}] "
-                  f"({result['distance']:.4f})")
-            print(f"   Source: {chunk['source']}")
-            print(f"   Text: {chunk['text'][:200]}...")  # First 200 chars
-            print("   ---")
+            relevance_score = round((1 - result['distance']) * 100, 1)  # Converts distance to similarity 
+            
+            print(f"Result #{result['rank']}")
+            print(f"  Page: {chunk['page_number']}")
+            print(f"  Relevance: {relevance_score:.1f}%")
+            print(f"  Source: {chunk['source']}")
+            print(f"  Text:")
+            print(f"  {'-'*76}")
+            
+            # Print text in a more readable way (wrapped)
+            text = chunk['text']
+            if len(text) > 300:
+                text = text[:300] + "..."
+            
+            for line in text.split('\n'):
+                print(f"  {line}")
+            
+            print(f"  {'-'*76}\n")
         print()
     
     return 0
